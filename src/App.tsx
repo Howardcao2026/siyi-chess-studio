@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { GameId } from './types/studio';
 import { loadProgress, saveProgress, StudioProgress } from './state/progressStore';
 import { soundEngine } from './audio/soundEngine';
+import { isAccessUnlocked } from './auth/accessGate';
+import { AccessGate } from './components/AccessGate';
 import { HomeGallery } from './components/HomeGallery';
 import { ChessWorkspace } from './games/chess/ChessWorkspace';
 import { ALL_CHESS_STEPS } from './games/chess/lessons';
@@ -17,6 +19,7 @@ type ActiveRoute =
   | { view: 'game'; gameId: GameId; mode: 'learn' | 'play' };
 
 export const App: React.FC = () => {
+  const [unlocked, setUnlocked] = useState<boolean>(() => isAccessUnlocked());
   const [progress, setProgress] = useState<StudioProgress>(() => loadProgress());
   const [route, setRoute] = useState<ActiveRoute>({ view: 'home' });
 
@@ -24,6 +27,10 @@ export const App: React.FC = () => {
     soundEngine.setMuted(progress.muted);
     saveProgress(progress);
   }, [progress]);
+
+  if (!unlocked) {
+    return <AccessGate onUnlocked={() => setUnlocked(true)} />;
+  }
 
   const handleToggleMute = () => {
     setProgress((prev) => ({ ...prev, muted: !prev.muted }));
